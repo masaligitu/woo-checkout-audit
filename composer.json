@@ -1,0 +1,26 @@
+{
+    "name": "masaligitu/woo-checkout-audit",
+    "description": "Zero-dependency PHP & CLI diagnostic tool to audit WooCommerce checkout bottlenecks, caching rules, autoload bloat, and webhook health.",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Ali Furqon",
+            "email": "masali.dev91@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "WooCheckoutAudit\\": "src/"
+        }
+    },
+    "bin": [
+        "bin/woo-checkout-audit"
+    ],
+    "scripts": {
+        "test": "php tests/run.php"
+    }
+}
