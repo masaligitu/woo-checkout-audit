@@ -1,0 +1,9 @@
+{
+  "checkout_cache_excluded": false,
+  "autoload_bytes": 1450000,
+  "checkout_queries": 92,
+  "expired_transients": 840,
+  "failed_webhook_actions": 4,
+  "force_ssl_checkout": true,
+  "hpos_enabled": false
+}
