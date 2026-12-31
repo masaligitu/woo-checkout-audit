@@ -1,0 +1,69 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../src/Finding.php';
+require_once __DIR__ . '/../src/AuditReport.php';
+require_once __DIR__ . '/../src/CheckoutAuditor.php';
+
+use WooCheckoutAudit\CheckoutAuditor;
+
+$args = array_slice($argv, 1);
+$jsonMode = in_array('--json', $args, true);
+$fileArgs = array_values(array_filter(
+    $args,
+    static fn (string $a): bool => !str_starts_with($a, '--'),
+));
+
+if (count($fileArgs) === 0 || in_array('--help', $args, true)) {
+    fwrite(STDERR, "Usage: woo-checkout-audit <snapshot.json> [--json]\n");
+    exit(count($fileArgs) === 0 ? 2 : 0);
+}
+
+$path = $fileArgs[0];
+if (!is_file($path)) {
+    fwrite(STDERR, "Error: snapshot file not found: {$path}\n");
+    exit(2);
+}
+
+$raw = file_get_contents($path);
+if ($raw === false) {
+    fwrite(STDERR, "Error: failed to read snapshot file: {$path}\n");
+    exit(2);
+}
+
+try {
+    $snapshot = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+} catch (JsonException $e) {
+    fwrite(STDERR, "Error: invalid JSON snapshot: {$e->getMessage()}\n");
+    exit(2);
+}
+
+if (!is_array($snapshot)) {
+    fwrite(STDERR, "Error: JSON snapshot must be an object.\n");
+    exit(2);
+}
+
+$auditor = new CheckoutAuditor();
+$report = $auditor->audit($snapshot);
+
+if ($jsonMode) {
+    echo json_encode($report->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+} else {
+    foreach ($report->findings() as $finding) {
+        $tag = strtoupper($finding->severity);
+        echo "[{$tag}] {$finding->check}: {$finding->message}\n";
+        if ($finding->recommendation !== '') {
+            echo "   -> Fix: {$finding->recommendation}\n";
+        }
+    }
+    echo sprintf(
+        "\nSummary: %d pass, %d warn, %d critical\n",
+        $report->passCount(),
+        $report->warnCount(),
+        $report->criticalCount(),
+    );
+}
+
+exit($report->isHealthy() ? 0 : 1);
